@@ -220,12 +220,13 @@
     </button>
   </nav>
     <script type="module">
-    import { initializeApp } from "https://gstatic.com";
+     import { initializeApp } from "https://gstatic.com";
     import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc } from "https://gstatic.com";
 
-    const firebaseConfig = {
+      const firebaseConfig = {
       apiKey: "AIzaSyC4VL8I-mcKztHyKX-SqLY8fpq660JO69s",
       authDomain: "https://firebaseapp.com",
+
       projectId: "spese-famiglia-32ce8",
       storageBucket: "spese-famiglia-32ce8.firebasestorage.app",
       messagingSenderId: "62868924504",
@@ -632,4 +633,8 @@ if ("serviceWorker" in navigator) {
 navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 initAppSession();
+  </script>
+</body>
+</html>
+
 
