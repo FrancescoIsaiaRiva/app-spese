@@ -78,9 +78,14 @@
       <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
         <div class="flex justify-between items-center mb-3">
           <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Categoria</label>
-          <button onclick="promptNewCategory()" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full hover:bg-indigo-100">
-            + Nuova
-          </button>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="openCategoryManager()" class="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full hover:bg-slate-200">
+              Gestisci
+            </button>
+            <button type="button" onclick="openCategoryManager(null, true)" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full hover:bg-indigo-100">
+              + Nuova
+            </button>
+          </div>
         </div>
         <div id="category-grid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
@@ -203,7 +208,143 @@
       </div>
     </section>
 
+    <!-- TAB 4: SPESE CICLICHE -->
+    <section id="tab-recurring" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="font-bold text-slate-900">Nuova Spesa Ciclica</h2>
+            <p class="text-xs text-slate-400">Genera voci automatiche con esclusioni</p>
+          </div>
+          <button type="button" onclick="syncRecurringExpenses(true)" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl">
+            Applica ora
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Importo (€)</label>
+            <input id="rec-amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Categoria</label>
+            <select id="rec-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Chi paga</label>
+            <select id="rec-who" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-medium">
+              <option value="Franci">Franci</option>
+              <option value="Simo">Simo</option>
+              <option value="Robi">Robi</option>
+              <option value="Giando">Giando</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Frequenza</label>
+            <select id="rec-freq" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-medium">
+              <option value="monthly">Mensile</option>
+              <option value="bimonthly">Bimestrale</option>
+              <option value="quarterly">Trimestrale</option>
+              <option value="yearly">Annuale</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Giorno mese</label>
+            <input id="rec-day" type="number" min="1" max="28" value="1"
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-medium" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Data inizio</label>
+            <input id="rec-start" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Fine (opz.)</label>
+            <input id="rec-end" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Nota</label>
+          <input id="rec-note" type="text" placeholder="Es. Affitto, bolletta luce, abbonamento..."
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Mesi esclusi (non avviene)</label>
+          <div id="rec-skip-months" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Periodo pausa dal</label>
+            <input id="rec-skip-from" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Periodo pausa al</label>
+            <input id="rec-skip-to" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <button type="button" onclick="saveRecurringRule()"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-2xl shadow-md transition">
+          Salva Spesa Ciclica
+        </button>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Regole attive</h3>
+        <div id="recurring-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
   </main>
+
+  <!-- MODALE GESTIONE CATEGORIE -->
+  <div id="cat-modal" class="fixed inset-0 bg-slate-950/60 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[85vh] overflow-hidden flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-slate-900">Categorie e Colori</h3>
+          <p class="text-xs text-slate-400">Il bordo corrisponde al grafico a torta</p>
+        </div>
+        <button type="button" onclick="closeCategoryManager()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <form id="cat-form" onsubmit="submitCategoryForm(event)" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <p id="cat-form-title" class="text-xs font-bold uppercase tracking-wider text-indigo-600">Nuova categoria</p>
+          <input type="hidden" id="cat-edit-id" />
+          <div class="flex gap-2.5 items-center">
+            <input id="cat-name-input" type="text" required placeholder="Nome categoria"
+              class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:border-indigo-500" />
+            <input id="cat-color-input" type="color" value="#4f46e5"
+              class="h-10 w-14 rounded-xl border border-slate-300 bg-white cursor-pointer p-1" />
+          </div>
+          <div id="cat-preview-chip" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white text-xs font-semibold border-2" style="border-color:#4f46e5;">
+            <span id="cat-preview-dot" class="w-2.5 h-2.5 rounded-full" style="background:#4f46e5;"></span>
+            <span id="cat-preview-label">Anteprima</span>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-sm">
+              Salva categoria
+            </button>
+            <button type="button" onclick="resetCategoryForm()" class="px-3.5 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-sm font-semibold">
+              Pulisci
+            </button>
+          </div>
+        </form>
+
+        <div id="cat-manager-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- BARRA DI NAVIGAZIONE IN BASSO -->
   <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2.5 z-30">
@@ -219,11 +360,15 @@
       <span class="text-lg leading-none mb-1">≡</span>
       <span>Storico</span>
     </button>
+    <button onclick="switchTab('recurring')" id="nav-recurring" class="flex flex-col items-center text-slate-400 font-medium text-xs">
+      <span class="text-lg leading-none mb-1">↻</span>
+      <span>Cicliche</span>
+    </button>
   </nav>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyC4VL8I-mcKztHyKX-SqLY8fpq660JO69s",
@@ -236,7 +381,12 @@
 
     const FAMILY_PIN = "1234";
     const USERS = ["Franci", "Simo", "Robi", "Giando"];
-    const DEFAULT_CATEGORIES = ["Spesa", "Shopping", "Pasti", "Trasporti"];
+    const DEFAULT_CATEGORIES = [
+      { id: "spesa", name: "Spesa", color: "#4f46e5" },
+      { id: "shopping", name: "Shopping", color: "#0ea5e9" },
+      { id: "pasti", name: "Pasti", color: "#10b981" },
+      { id: "trasporti", name: "Trasporti", color: "#f59e0b" }
+    ];
     const MONTHS_IT = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
     const CHART_COLORS = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b"];
 
@@ -244,12 +394,27 @@
     const db = getFirestore(app);
 
     let allExpenses = [];
-    let categories = [...DEFAULT_CATEGORIES];
-    let selectedCategory = DEFAULT_CATEGORIES[0];
+    let categoryDocs = [...DEFAULT_CATEGORIES];
+    let recurringRules = [];
+    let selectedCategory = DEFAULT_CATEGORIES[0].name;
     let selectedLoginName = "";
     let chartInstance = null;
-    let unsubscribeCategories = null;
-    let unsubscribeExpenses = null;
+    let unsubs = [];
+    let isSyncingRecurring = false;
+
+    function slugId(name) {
+      return String(name || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || `cat-${Date.now()}`;
+    }
+
+    function getCategoryMeta(name, index = 0) {
+      const found = categoryDocs.find(c => c.name === name);
+      if (found) return { ...found, color: found.color || CHART_COLORS[index % CHART_COLORS.length] };
+      return { id: slugId(name), name, color: CHART_COLORS[index % CHART_COLORS.length] };
+    }
 
     function el(tag, cls, text) {
       const node = document.createElement(tag);
@@ -296,18 +461,23 @@
       document.getElementById("login-screen").classList.add("hidden");
       document.getElementById("current-user-label").textContent = savedUser;
       document.getElementById("inp-who").value = savedUser;
-      setTodayDate();
+      document.getElementById("rec-who").value = savedUser;
+      setDefaultDates();
       setupDateSelectors();
+      renderSkipMonthsGrid();
       renderCategories();
+      renderRecurringSelects();
       startRealtimeSync();
     }
 
-    function setTodayDate() {
+    function setDefaultDates() {
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
-      document.getElementById("inp-date").value = `${yyyy}-${mm}-${dd}`;
+      const iso = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("inp-date").value = iso;
+      document.getElementById("rec-start").value = iso;
     }
 
     function setupDateSelectors() {
@@ -319,6 +489,21 @@
         opt.value = i;
         if (i === now.getMonth()) opt.selected = true;
         mSel.appendChild(opt);
+      });
+    }
+
+    function renderSkipMonthsGrid() {
+      const wrap = document.getElementById("rec-skip-months");
+      wrap.innerHTML = "";
+      MONTHS_IT.forEach((m, idx) => {
+        const label = el("label", "flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-xs font-medium cursor-pointer");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = String(idx);
+        cb.className = "rec-skip-month-cb rounded";
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(m.slice(0, 3)));
+        wrap.appendChild(label);
       });
     }
 
@@ -349,72 +534,411 @@
     }
 
     function startRealtimeSync() {
-      if (unsubscribeCategories) unsubscribeCategories();
-      if (unsubscribeExpenses) unsubscribeExpenses();
+      unsubs.forEach(fn => fn());
+      unsubs = [];
 
-      unsubscribeCategories = onSnapshot(collection(db, "categories"), (snap) => {
-        const customCats = [];
-        snap.forEach(d => { if (d.data().name) customCats.push(d.data().name); });
-        categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...customCats]));
+      const unsubCats = onSnapshot(collection(db, "categories"), (snap) => {
+        const map = new Map();
+        DEFAULT_CATEGORIES.forEach((c, idx) => map.set(c.id, { ...c, color: CHART_COLORS[idx] }));
+        let idx = 0;
+        snap.forEach(d => {
+          const data = d.data();
+          if (!data.name) return;
+          const id = d.id || slugId(data.name);
+          map.set(id, {
+            id,
+            name: data.name,
+            color: data.color || CHART_COLORS[idx % CHART_COLORS.length]
+          });
+          idx++;
+        });
+        categoryDocs = Array.from(map.values());
+        if (!categoryDocs.some(c => c.name === selectedCategory)) {
+          selectedCategory = categoryDocs[0]?.name || "Spesa";
+        }
         renderCategories();
-      }, (err) => {
-        console.error("Errore sync categorie:", err);
+        renderRecurringSelects();
+        renderCategoryManagerList();
+        renderLiveView();
       });
 
-      unsubscribeExpenses = onSnapshot(collection(db, "expenses"), (snap) => {
+      const unsubExp = onSnapshot(collection(db, "expenses"), (snap) => {
         allExpenses = [];
         snap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
         allExpenses.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
         updateYearSelectors();
         renderLiveView();
         renderHistoryView();
-      }, (err) => {
-        console.error("Errore sync spese:", err);
+        renderCategoryManagerList();
       });
+
+      const unsubRec = onSnapshot(collection(db, "recurring_expenses"), (snap) => {
+        recurringRules = [];
+        snap.forEach(d => recurringRules.push({ id: d.id, ...d.data() }));
+        renderRecurringList();
+        syncRecurringExpenses(false);
+      });
+
+      unsubs.push(unsubCats, unsubExp, unsubRec);
     }
 
     function renderCategories() {
       const grid = document.getElementById("category-grid");
       grid.innerHTML = "";
-      categories.forEach(cat => {
-        const active = cat === selectedCategory;
-        const btn = el(
-          "button",
-          "py-3 px-3 rounded-2xl text-sm font-semibold transition border text-left truncate " +
-            (active
-              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-              : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"),
-          cat
-        );
+      categoryDocs.forEach((cat, idx) => {
+        const color = cat.color || CHART_COLORS[idx % CHART_COLORS.length];
+        const active = cat.name === selectedCategory;
+        const btn = document.createElement("button");
         btn.type = "button";
+        btn.className = "py-3 px-3 rounded-2xl text-sm font-semibold transition border-2 text-left truncate flex items-center gap-2 " +
+          (active ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-700 hover:bg-slate-50");
+        btn.style.borderColor = color;
+
+        const dot = document.createElement("span");
+        dot.className = "w-3 h-3 rounded-full shrink-0";
+        dot.style.backgroundColor = color;
+
+        const txt = document.createElement("span");
+        txt.className = "truncate";
+        txt.textContent = cat.name;
+
+        btn.appendChild(dot);
+        btn.appendChild(txt);
         btn.onclick = () => {
-          selectedCategory = cat;
+          selectedCategory = cat.name;
           renderCategories();
         };
         grid.appendChild(btn);
       });
     }
 
-    window.promptNewCategory = async () => {
-      const name = prompt("Nome della nuova categoria:");
-      if (!name || !name.trim()) return;
-      const clean = name.trim();
-      selectedCategory = clean;
-      if (!categories.includes(clean)) {
-        categories.push(clean);
-        renderCategories();
-        try {
-          await setDoc(doc(db, "categories", clean.toLowerCase()), {
-            name: clean,
-            pin: localStorage.getItem("sf_pin")
-          });
-        } catch (err) {
-          alert("Errore nel salvataggio della categoria su Firebase.");
-          console.error(err);
+    function renderRecurringSelects() {
+      const sel = document.getElementById("rec-category");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = "";
+      categoryDocs.forEach(c => {
+        const opt = el("option", "", c.name);
+        opt.value = c.name;
+        sel.appendChild(opt);
+      });
+      if (prev && categoryDocs.some(c => c.name === prev)) sel.value = prev;
+    }
+
+    // --- GESTIONE CATEGORIE ---
+    function updateCategoryPreview() {
+      const name = document.getElementById("cat-name-input").value.trim() || "Anteprima";
+      const color = document.getElementById("cat-color-input").value || "#4f46e5";
+      const chip = document.getElementById("cat-preview-chip");
+      chip.style.borderColor = color;
+      document.getElementById("cat-preview-dot").style.backgroundColor = color;
+      document.getElementById("cat-preview-label").textContent = name;
+    }
+
+    document.getElementById("cat-name-input").addEventListener("input", updateCategoryPreview);
+    document.getElementById("cat-color-input").addEventListener("input", updateCategoryPreview);
+
+    window.resetCategoryForm = () => {
+      document.getElementById("cat-edit-id").value = "";
+      document.getElementById("cat-form-title").textContent = "Nuova categoria";
+      document.getElementById("cat-name-input").value = "";
+      document.getElementById("cat-color-input").value = CHART_COLORS[categoryDocs.length % CHART_COLORS.length];
+      updateCategoryPreview();
+    };
+
+    window.openCategoryManager = (catId = null, isNew = false) => {
+      document.getElementById("cat-modal").classList.remove("hidden");
+      if (catId) {
+        const found = categoryDocs.find(c => c.id === catId);
+        if (found) {
+          document.getElementById("cat-edit-id").value = found.id;
+          document.getElementById("cat-form-title").textContent = `Modifica "${found.name}"`;
+          document.getElementById("cat-name-input").value = found.name;
+          document.getElementById("cat-color-input").value = found.color || "#4f46e5";
+          updateCategoryPreview();
         }
+      } else if (isNew || !document.getElementById("cat-name-input").value) {
+        resetCategoryForm();
+      }
+      renderCategoryManagerList();
+    };
+
+    window.closeCategoryManager = () => {
+      document.getElementById("cat-modal").classList.add("hidden");
+    };
+
+    window.submitCategoryForm = async (event) => {
+      event.preventDefault();
+      const editId = document.getElementById("cat-edit-id").value;
+      const name = document.getElementById("cat-name-input").value.trim();
+      const color = document.getElementById("cat-color-input").value;
+      if (!name) return;
+
+      const pin = localStorage.getItem("sf_pin");
+      const targetId = editId || slugId(name);
+      const oldDoc = editId ? categoryDocs.find(c => c.id === editId) : null;
+
+      try {
+        await setDoc(doc(db, "categories", targetId), { name, color, pin }, { merge: true });
+        if (oldDoc && oldDoc.name !== name) {
+          const matchingExpenses = allExpenses.filter(e => e.category === oldDoc.name);
+          await Promise.all(matchingExpenses.map(e => updateDoc(doc(db, "expenses", e.id), { category: name })));
+          if (selectedCategory === oldDoc.name) selectedCategory = name;
+        }
+        resetCategoryForm();
+      } catch (err) {
+        alert("Errore salvando la categoria.");
+        console.error(err);
       }
     };
 
+    window.deleteCategoryWithWarning = async (catId) => {
+      const cat = categoryDocs.find(c => c.id === catId);
+      if (!cat) return;
+      const linkedExpenses = allExpenses.filter(e => e.category === cat.name);
+      const linkedRules = recurringRules.filter(r => r.category === cat.name);
+
+      let msg = `Eliminare la categoria "${cat.name}"?`;
+      if (linkedExpenses.length > 0 || linkedRules.length > 0) {
+        msg = `ATTENZIONE: nella categoria "${cat.name}" ci sono ${linkedExpenses.length} spese registrate e ${linkedRules.length} spese cicliche.\n\nEliminando la categoria verranno cancellati anche i dati associati. Vuoi continuare?`;
+      }
+      if (!confirm(msg)) return;
+
+      try {
+        await Promise.all([
+          ...linkedExpenses.map(e => deleteDoc(doc(db, "expenses", e.id))),
+          ...linkedRules.map(r => deleteDoc(doc(db, "recurring_expenses", r.id))),
+          deleteDoc(doc(db, "categories", cat.id))
+        ]);
+        if (selectedCategory === cat.name) {
+          selectedCategory = DEFAULT_CATEGORIES[0].name;
+        }
+      } catch (err) {
+        alert("Errore durante l'eliminazione della categoria.");
+        console.error(err);
+      }
+    };
+
+    function renderCategoryManagerList() {
+      const list = document.getElementById("cat-manager-list");
+      if (!list) return;
+      list.innerHTML = "";
+      categoryDocs.forEach(cat => {
+        const count = allExpenses.filter(e => e.category === cat.name).length;
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between p-3 rounded-2xl bg-slate-50 border-2";
+        row.style.borderColor = cat.color || "#cbd5e1";
+
+        const left = document.createElement("div");
+        left.className = "flex items-center gap-2.5 min-w-0";
+        const dot = document.createElement("span");
+        dot.className = "w-3.5 h-3.5 rounded-full shrink-0";
+        dot.style.backgroundColor = cat.color || "#4f46e5";
+        const info = document.createElement("div");
+        info.className = "truncate";
+        info.innerHTML = `<p class="text-sm font-bold text-slate-900 truncate">${cat.name}</p><p class="text-[11px] text-slate-400">${count} spese collegate</p>`;
+        left.appendChild(dot);
+        left.appendChild(info);
+
+        const actions = document.createElement("div");
+        actions.className = "flex gap-1.5 shrink-0";
+        const editBtn = el("button", "text-xs font-semibold bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl text-slate-700", "Modifica");
+        editBtn.type = "button";
+        editBtn.onclick = () => openCategoryManager(cat.id);
+
+        const delBtn = el("button", "text-xs font-semibold bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl text-rose-600", "Elimina");
+        delBtn.type = "button";
+        delBtn.onclick = () => deleteCategoryWithWarning(cat.id);
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    // --- SPESE CICLICHE ---
+    function shouldRuleRunInMonth(rule, year, monthIndex) {
+      if (rule.active === false) return false;
+      const skipMonths = Array.isArray(rule.skipMonths) ? rule.skipMonths : [];
+      if (skipMonths.includes(monthIndex)) return false;
+
+      const day = Math.min(Math.max(Number(rule.dayOfMonth) || 1, 1), 28);
+      const dateStr = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+      if (rule.startDate && dateStr < rule.startDate) return false;
+      if (rule.endDate && dateStr > rule.endDate) return false;
+      if (rule.skipFrom && rule.skipTo && dateStr >= rule.skipFrom && dateStr <= rule.skipTo) return false;
+
+      const startParts = (rule.startDate || dateStr).split("-").map(Number);
+      const startMonthTotal = startParts[0] * 12 + (startParts[1] - 1);
+      const currentMonthTotal = year * 12 + monthIndex;
+      const diff = currentMonthTotal - startMonthTotal;
+      if (diff < 0) return false;
+
+      const step = rule.frequency === "bimonthly" ? 2 : rule.frequency === "quarterly" ? 3 : rule.frequency === "yearly" ? 12 : 1;
+      return diff % step === 0;
+    }
+
+    window.saveRecurringRule = async () => {
+      const amount = parseFloat(document.getElementById("rec-amount").value);
+      const category = document.getElementById("rec-category").value;
+      const who = document.getElementById("rec-who").value;
+      const frequency = document.getElementById("rec-freq").value;
+      const dayOfMonth = Math.min(Math.max(parseInt(document.getElementById("rec-day").value, 10) || 1, 1), 28);
+      const startDate = document.getElementById("rec-start").value;
+      const endDate = document.getElementById("rec-end").value || "";
+      const note = document.getElementById("rec-note").value.trim();
+      const skipFrom = document.getElementById("rec-skip-from").value || "";
+      const skipTo = document.getElementById("rec-skip-to").value || "";
+      const skipMonths = Array.from(document.querySelectorAll(".rec-skip-month-cb:checked")).map(cb => Number(cb.value));
+
+      if (!amount || amount <= 0 || !startDate) {
+        alert("Inserisci importo valido e data di inizio.");
+        return;
+      }
+
+      try {
+        await addDoc(collection(db, "recurring_expenses"), {
+          amount,
+          category,
+          who,
+          frequency,
+          dayOfMonth,
+          startDate,
+          endDate,
+          note,
+          skipMonths,
+          skipFrom,
+          skipTo,
+          active: true,
+          pin: localStorage.getItem("sf_pin"),
+          createdAt: Date.now()
+        });
+
+        document.getElementById("rec-amount").value = "";
+        document.getElementById("rec-note").value = "";
+        document.querySelectorAll(".rec-skip-month-cb").forEach(cb => { cb.checked = false; });
+        await syncRecurringExpenses(true);
+      } catch (err) {
+        alert("Errore salvando la spesa ciclica.");
+        console.error(err);
+      }
+    };
+
+    window.toggleRecurringRule = async (ruleId, currentActive) => {
+      try {
+        await updateDoc(doc(db, "recurring_expenses", ruleId), { active: !currentActive });
+      } catch (err) {
+        alert("Errore aggiornando la regola.");
+      }
+    };
+
+    window.deleteRecurringRule = async (ruleId) => {
+      if (!confirm("Eliminare questa regola ciclica? (Le spese già registrate restano nello storico)")) return;
+      try {
+        await deleteDoc(doc(db, "recurring_expenses", ruleId));
+      } catch (err) {
+        alert("Errore eliminando la regola.");
+      }
+    };
+
+    window.syncRecurringExpenses = async (showToast = false) => {
+      if (isSyncingRecurring || recurringRules.length === 0) return;
+      isSyncingRecurring = true;
+      const pin = localStorage.getItem("sf_pin");
+      const now = new Date();
+      const targetYear = now.getFullYear();
+      const targetMonth = now.getMonth();
+      const existingIds = new Set(allExpenses.map(e => e.id));
+      let createdCount = 0;
+
+      try {
+        for (const rule of recurringRules) {
+          if (!rule.startDate) continue;
+          const startParts = rule.startDate.split("-").map(Number);
+          let y = startParts[0];
+          let m = startParts[1] - 1;
+
+          while (y < targetYear || (y === targetYear && m <= targetMonth)) {
+            if (shouldRuleRunInMonth(rule, y, m)) {
+              const ym = `${y}-${String(m + 1).padStart(2, "0")}`;
+              const docId = `rec_${rule.id}_${ym}`;
+              if (!existingIds.has(docId)) {
+                const day = Math.min(Math.max(Number(rule.dayOfMonth) || 1, 1), 28);
+                await setDoc(doc(db, "expenses", docId), {
+                  amount: Number(rule.amount),
+                  category: rule.category,
+                  who: rule.who,
+                  date: `${ym}-${String(day).padStart(2, "0")}`,
+                  note: rule.note ? `${rule.note} (ciclica)` : "Spesa ciclica",
+                  recurringId: rule.id,
+                  pin,
+                  createdAt: Date.now()
+                });
+                existingIds.add(docId);
+                createdCount++;
+              }
+            }
+            m++;
+            if (m > 11) { m = 0; y++; }
+          }
+        }
+        if (showToast) {
+          alert(createdCount > 0 ? `Generate ${createdCount} spese cicliche mancanti.` : "Nessuna nuova spesa ciclica da generare.");
+        }
+      } catch (err) {
+        console.error("Errore sync spese cicliche:", err);
+      } finally {
+        isSyncingRecurring = false;
+      }
+    };
+
+    function renderRecurringList() {
+      const list = document.getElementById("recurring-list");
+      if (!list) return;
+      list.innerHTML = "";
+      if (recurringRules.length === 0) {
+        list.appendChild(el("p", "text-sm text-slate-400 py-4 text-center", "Nessuna spesa ciclica configurata."));
+        return;
+      }
+
+      const freqLabel = { monthly: "Mensile", bimonthly: "Bimestrale", quarterly: "Trimestrale", yearly: "Annuale" };
+
+      recurringRules.forEach(r => {
+        const row = el("div", "py-3 flex justify-between items-start gap-2");
+        const left = el("div", "min-w-0");
+        const skipped = (r.skipMonths || []).map(i => MONTHS_IT[i]?.slice(0, 3)).join(", ");
+        const pauseTxt = (r.skipFrom && r.skipTo) ? ` • Pausa ${r.skipFrom}→${r.skipTo}` : "";
+
+        left.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-sm text-slate-900">${formatEuro(r.amount)}</span>
+            <span class="text-xs font-semibold text-indigo-600">${r.category}</span>
+            <span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${freqLabel[r.frequency] || r.frequency} · giorno ${r.dayOfMonth || 1}</span>
+            <span class="text-[11px] ${r.active === false ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"} px-2 py-0.5 rounded-full">${r.active === false ? "In pausa" : "Attiva"}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">${r.who}${r.note ? " · " + r.note : ""}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Dal ${r.startDate}${r.endDate ? " al " + r.endDate : ""}${skipped ? " · Esclusi: " + skipped : ""}${pauseTxt}</p>
+        `;
+
+        const right = el("div", "flex gap-1.5 shrink-0");
+        const toggleBtn = el("button", "text-xs font-semibold bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-xl", r.active === false ? "Attiva" : "Pausa");
+        toggleBtn.onclick = () => toggleRecurringRule(r.id, r.active !== false);
+        const delBtn = el("button", "text-xs font-semibold bg-rose-50 text-rose-600 px-2.5 py-1.5 rounded-xl", "✕");
+        delBtn.onclick = () => deleteRecurringRule(r.id);
+        right.appendChild(toggleBtn);
+        right.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    // --- SPESE NORMALI ---
     window.saveExpense = async () => {
       const amount = parseFloat(document.getElementById("inp-amount").value);
       const who = document.getElementById("inp-who").value;
@@ -465,6 +989,7 @@
       }
     };
 
+    // --- VISTA LIVE & GRAFICO ---
     window.renderLiveView = () => {
       const selMonth = parseInt(document.getElementById("filter-month").value, 10);
       const selYear = parseInt(document.getElementById("filter-year-live").value, 10);
@@ -488,6 +1013,7 @@
 
       const labels = Object.keys(byCat);
       const values = Object.values(byCat);
+      const colors = labels.map((catName, idx) => getCategoryMeta(catName, idx).color);
       const canvas = document.getElementById("pieChart");
       const noDataMsg = document.getElementById("no-data-chart");
 
@@ -508,7 +1034,7 @@
             labels,
             datasets: [{
               data: values,
-              backgroundColor: CHART_COLORS.slice(0, labels.length),
+              backgroundColor: colors,
               borderWidth: 2,
               borderColor: "#ffffff"
             }]
@@ -529,11 +1055,14 @@
       if (filtered.length === 0) {
         listEl.appendChild(el("p", "text-sm text-slate-400 py-4 text-center", "Nessuna spesa registrata."));
       } else {
-        filtered.forEach(e => {
+        filtered.forEach((e, idx) => {
+          const catColor = getCategoryMeta(e.category, idx).color;
           const row = el("div", "py-3 flex justify-between items-center");
           const left = el("div", "pr-2");
           const top = el("div", "flex items-center gap-2");
-          top.appendChild(el("span", "font-semibold text-sm text-slate-900", e.category));
+          const catBadge = el("span", "font-semibold text-sm text-slate-900 pl-2 border-l-4", e.category);
+          catBadge.style.borderLeftColor = catColor;
+          top.appendChild(catBadge);
           top.appendChild(el("span", "text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium", e.who));
           left.appendChild(top);
           const subText = formatDateIt(e.date) + (e.note ? " • " + e.note : "");
@@ -644,7 +1173,7 @@
     };
 
     window.switchTab = (tab) => {
-      ["add", "live", "history"].forEach(t => {
+      ["add", "live", "history", "recurring"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         const nav = document.getElementById("nav-" + t);
         if (t === tab) {
@@ -657,6 +1186,10 @@
       });
       if (tab === "live") renderLiveView();
       if (tab === "history") renderHistoryView();
+      if (tab === "recurring") {
+        renderRecurringSelects();
+        renderRecurringList();
+      }
     };
 
     function formatEuro(num) {
