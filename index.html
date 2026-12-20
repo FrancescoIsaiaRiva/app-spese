@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spese Famiglia</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .booktabs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .booktabs thead tr { border-top: 2px solid #0f172a; border-bottom: 1px solid #0f172a; }
+    .booktabs th { padding: 8px 4px; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: #334155; }
+    .booktabs td { padding: 8px 4px; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+    .booktabs tbody tr:last-child { border-bottom: 1px solid #0f172a; }
+    .booktabs tfoot tr { border-bottom: 2px solid #0f172a; font-weight: 700; background-color: #f8fafc; }
+    .booktabs tfoot td { padding: 10px 4px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-24 select-none">
+
+  <!-- SCHERMATA LOGIN / SCELTA UTENTE -->
+  <div id="login-screen" class="fixed inset-0 bg-slate-900 text-white z-50 flex flex-col justify-center items-center p-6 hidden">
+    <div class="w-full max-w-sm bg-slate-800 rounded-3xl p-6 shadow-2xl border border-slate-700">
+      <h1 class="text-2xl font-bold text-center mb-1">Spese Famiglia</h1>
+      <p class="text-slate-400 text-sm text-center mb-6">Chi sta usando questo telefono?</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-6" id="user-grid">
+        <button type="button" onclick="selectLoginUser('Franci')" class="login-user-btn py-3.5 rounded-2xl bg-slate-700 hover:bg-indigo-600 font-semibold transition border-2 border-transparent">Franci</button>
+        <button type="button" onclick="selectLoginUser('Simo')" class="login-user-btn py-3.5 rounded-2xl bg-slate-700 hover:bg-indigo-600 font-semibold transition border-2 border-transparent">Simo</button>
+        <button type="button" onclick="selectLoginUser('Robi')" class="login-user-btn py-3.5 rounded-2xl bg-slate-700 hover:bg-indigo-600 font-semibold transition border-2 border-transparent">Robi</button>
+        <button type="button" onclick="selectLoginUser('Giando')" class="login-user-btn py-3.5 rounded-2xl bg-slate-700 hover:bg-indigo-600 font-semibold transition border-2 border-transparent">Giando</button>
+      </div>
+
+      <div class="mb-5">
+        <label class="block text-xs text-slate-400 uppercase tracking-wider mb-1.5">PIN Famiglia</label>
+        <input id="login-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-center text-xl tracking-widest focus:outline-none focus:border-indigo-500" />
+      </div>
+
+      <p id="login-error" class="text-rose-400 text-xs text-center mb-3 hidden">Seleziona il tuo nome e inserisci il PIN corretto.</p>
+
+      <button onclick="completeLogin()" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] py-3.5 rounded-xl font-bold text-white shadow-lg transition">
+        Entra nell'App
+      </button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="bg-slate-900 text-white px-5 pt-5 pb-4 sticky top-0 z-30 shadow-md flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-bold tracking-tight">Spese Famiglia</h1>
+      <p class="text-xs text-slate-400">Ciao, <span id="current-user-label" class="text-indigo-400 font-semibold">-</span></p>
+    </div>
+    <button onclick="logoutUser()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full border border-slate-700">
+      Cambia utente
+    </button>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-md mx-auto p-4">
+
+    <!-- TAB 1: AGGIUNGI SPESA -->
+    <section id="tab-add" class="space-y-5">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Importo (€)</label>
+        <div class="relative flex items-center">
+          <span class="text-3xl font-bold text-slate-400 mr-2">€</span>
+          <input id="inp-amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00"
+            class="w-full text-4xl font-extrabold text-slate-900 focus:outline-none bg-transparent" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-3">
+          <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Categoria</label>
+          <button onclick="promptNewCategory()" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full hover:bg-indigo-100">
+            + Nuova
+          </button>
+        </div>
+        <div id="category-grid" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Chi ha pagato</label>
+            <select id="inp-who" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:border-indigo-500">
+              <option value="Franci">Franci</option>
+              <option value="Simo">Simo</option>
+              <option value="Robi">Robi</option>
+              <option value="Giando">Giando</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Data</label>
+            <input id="inp-date" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Nota (opzionale)</label>
+          <input id="inp-note" type="text" placeholder="Es. Esselunga, cena fuori..."
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <button id="btn-save" onclick="saveExpense()"
+        class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-200 transition text-base">
+        Salva Spesa
+      </button>
+      <p id="save-feedback" class="text-center text-sm font-medium text-emerald-600 hidden">Spesa salvata!</p>
+    </section>
+        <!-- TAB 2: MESE LIVE & GRAFICO -->
+    <section id="tab-live" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 flex gap-2">
+        <select id="filter-month" onchange="renderLiveView()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold"></select>
+        <select id="filter-year-live" onchange="renderLiveView()" class="w-24 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold"></select>
+        <select id="filter-person" onchange="renderLiveView()" class="w-28 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold">
+          <option value="ALL">Tutti</option>
+          <option value="Franci">Franci</option>
+          <option value="Simo">Simo</option>
+          <option value="Robi">Robi</option>
+          <option value="Giando">Giando</option>
+        </select>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="text-center mb-4">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Totale Speso</p>
+          <p id="live-total" class="text-3xl font-extrabold text-slate-900 mt-0.5">€ 0,00</p>
+        </div>
+        <div class="relative h-56 w-full flex justify-center items-center">
+          <canvas id="pieChart"></canvas>
+          <p id="no-data-chart" class="text-sm text-slate-400 hidden">Nessuna spesa in questo periodo</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Movimenti del periodo</h3>
+        <div id="expense-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STORICO ANNUALE (STILE BOOKTABS) -->
+    <section id="tab-history" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900">Riepilogo Mensile</h2>
+            <p class="text-xs text-slate-400">Dettaglio per mese e persona</p>
+          </div>
+          <select id="history-year-select" onchange="renderHistoryView()" class="bg-slate-900 text-white font-bold text-sm rounded-xl px-3.5 py-2"></select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th class="text-left">Mese</th>
+                <th class="text-right">Franci</th>
+                <th class="text-right">Simo</th>
+                <th class="text-right">Robi</th>
+                <th class="text-right">Giando</th>
+                <th class="text-right">Totale</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-table-body"></tbody>
+            <tfoot id="monthly-table-foot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900">Confronto Anni</h2>
+            <p class="text-xs text-slate-400">Storico complessivo ad oltranza</p>
+          </div>
+          <button onclick="exportCSV()" class="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl hover:bg-emerald-100">
+            Esporta CSV
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th class="text-left">Anno</th>
+                <th class="text-right">N. Spese</th>
+                <th class="text-right">Media/Mese</th>
+                <th class="text-right">Totale Anno</th>
+              </tr>
+            </thead>
+            <tbody id="yearly-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRA DI NAVIGAZIONE IN BASSO -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2.5 z-30">
+    <button onclick="switchTab('add')" id="nav-add" class="flex flex-col items-center text-indigo-600 font-semibold text-xs">
+      <span class="text-lg leading-none mb-1">+</span>
+      <span>Aggiungi</span>
+    </button>
+    <button onclick="switchTab('live')" id="nav-live" class="flex flex-col items-center text-slate-400 font-medium text-xs">
+      <span class="text-lg leading-none mb-1">◔</span>
+      <span>Mese Live</span>
+    </button>
+    <button onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center text-slate-400 font-medium text-xs">
+      <span class="text-lg leading-none mb-1">≡</span>
+      <span>Storico</span>
+    </button>
+  </nav>
+    <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC4VL8I-mcKztHyKX-SqLY8fpq660JO69s",
+      authDomain: "https://firebaseapp.com",
+      projectId: "spese-famiglia-32ce8",
+      storageBucket: "spese-famiglia-32ce8.firebasestorage.app",
+      messagingSenderId: "62868924504",
+      appId: "1:62868924504:web:0e2aff0e307b64e5a3822d"
+    };
+
+    const FAMILY_PIN = "1234";
+    const USERS = ["Franci", "Simo", "Robi", "Giando"];
+    const DEFAULT_CATEGORIES = ["Spesa", "Shopping", "Pasti", "Trasporti"];
+    const MONTHS_IT = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+    const CHART_COLORS = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#8b5cf6", "#ec4899", "#14b8a6", "#64748b"];
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let allExpenses = [];
+    let categories = [...DEFAULT_CATEGORIES];
+    let selectedCategory = DEFAULT_CATEGORIES[0];
+    let selectedLoginName = "";
+    let chartInstance = null;
+
+    function el(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined && text !== null) node.textContent = text;
+      return node;
+    }
+
+    window.selectLoginUser = (name) => {
+      selectedLoginName = name;
+      document.querySelectorAll(".login-user-btn").forEach(btn => {
+        const isMe = btn.textContent.trim() === name;
+        btn.classList.toggle("bg-indigo-600", isMe);
+        btn.classList.toggle("border-indigo-300", isMe);
+        btn.classList.toggle("bg-slate-700", !isMe);
+        btn.classList.toggle("border-transparent", !isMe);
+      });
+    };
+
+    window.completeLogin = () => {
+      const pin = document.getElementById("login-pin").value.trim();
+      if (!selectedLoginName || pin !== FAMILY_PIN) {
+        document.getElementById("login-error").classList.remove("hidden");
+        return;
+      }
+      localStorage.setItem("sf_user", selectedLoginName);
+      localStorage.setItem("sf_pin", pin);
+      document.getElementById("login-error").classList.add("hidden");
+      initAppSession();
+    };
+
+    window.logoutUser = () => {
+      localStorage.removeItem("sf_user");
+      document.getElementById("login-screen").classList.remove("hidden");
+    };
+
+    function initAppSession() {
+      const savedUser = localStorage.getItem("sf_user");
+      const savedPin = localStorage.getItem("sf_pin");
+      if (!savedUser || savedPin !== FAMILY_PIN) {
+        document.getElementById("login-screen").classList.remove("hidden");
+        return;
+      }
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("current-user-label").textContent = savedUser;
+      document.getElementById("inp-who").value = savedUser;
+      setTodayDate();
+      setupDateSelectors();
+      startRealtimeSync();
+    }
+
+    function setTodayDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      document.getElementById("inp-date").value = yyyy + "-" + mm + "-" + dd;
+    }
+
+    function setupDateSelectors() {
+      const now = new Date();
+      const mSel = document.getElementById("filter-month");
+      mSel.innerHTML = "";
+      MONTHS_IT.forEach((m, i) => {
+        const opt = el("option", "", m);
+        opt.value = i;
+        if (i === now.getMonth()) opt.selected = true;
+        mSel.appendChild(opt);
+      });
+    }
+
+    function updateYearSelectors() {
+      const currentYear = new Date().getFullYear();
+      const yearsSet = new Set([currentYear]);
+      allExpenses.forEach(e => {
+        if (e.date) yearsSet.add(parseInt(e.date.split("-")[0], 10));
+      });
+      const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+
+      const liveYearSel = document.getElementById("filter-year-live");
+      const histYearSel = document.getElementById("history-year-select");
+      const prevLive = liveYearSel.value || currentYear;
+      const prevHist = histYearSel.value || currentYear;
+
+      [liveYearSel, histYearSel].forEach(sel => {
+        sel.innerHTML = "";
+        sortedYears.forEach(y => {
+          const opt = el("option", "", String(y));
+          opt.value = y;
+          sel.appendChild(opt);
+        });
+      });
+
+      liveYearSel.value = sortedYears.includes(Number(prevLive)) ? prevLive : currentYear;
+      histYearSel.value = sortedYears.includes(Number(prevHist)) ? prevHist : currentYear;
+    }
+
+    function startRealtimeSync() {
+      onSnapshot(collection(db, "categories"), (snap) => {
+        const customCats = [];
+        snap.forEach(d => { if (d.data().name) customCats.push(d.data().name); });
+        categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...customCats]));
+        renderCategories();
+      });
+
+      onSnapshot(collection(db, "expenses"), (snap) => {
+        allExpenses = [];
+        snap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
+        allExpenses.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        updateYearSelectors();
+        renderLiveView();
+        renderHistoryView();
+      });
+    }
+
+    function renderCategories() {
+      const grid = document.getElementById("category-grid");
+      grid.innerHTML = "";
+      categories.forEach(cat => {
+        const active = cat === selectedCategory;
+        const btn = el(
+          "button",
+          "py-3 px-3 rounded-2xl text-sm font-semibold transition border text-left truncate " +
+            (active
+              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+              : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"),
+          cat
+        );
+        btn.type = "button";
+        btn.onclick = () => {
+          selectedCategory = cat;
+          renderCategories();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    window.promptNewCategory = async () => {
+      const name = prompt("Nome della nuova categoria:");
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      selectedCategory = clean;
+      if (!categories.includes(clean)) {
+        categories.push(clean);
+        renderCategories();
+        await setDoc(doc(db, "categories", clean.toLowerCase()), {
+          name: clean,
+          pin: localStorage.getItem("sf_pin")
+        });
+      }
+    };
+
+    window.saveExpense = async () => {
+      const amount = parseFloat(document.getElementById("inp-amount").value);
+      const who = document.getElementById("inp-who").value;
+      const date = document.getElementById("inp-date").value;
+      const note = document.getElementById("inp-note").value.trim();
+
+      if (!amount || amount <= 0 || !date) {
+        alert("Inserisci un importo valido e una data.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save");
+      btn.disabled = true;
+      btn.textContent = "Salvataggio...";
+
+      try {
+        await addDoc(collection(db, "expenses"), {
+          amount,
+          category: selectedCategory,
+          who,
+          date,
+          note,
+          pin: localStorage.getItem("sf_pin"),
+          createdAt: Date.now()
+        });
+
+        document.getElementById("inp-amount").value = "";
+        document.getElementById("inp-note").value = "";
+        const fb = document.getElementById("save-feedback");
+        fb.classList.remove("hidden");
+        setTimeout(() => fb.classList.add("hidden"), 2500);
+      } catch (err) {
+        alert("Errore nel salvataggio: controlla le regole di Firebase o il PIN.");
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Salva Spesa";
+      }
+    };
+
+    window.deleteExpense = async (id) => {
+      if (!confirm("Eliminare questa spesa?")) return;
+      try {
+        await deleteDoc(doc(db, "expenses", id));
+      } catch (err) {
+        alert("Errore durante l'eliminazione.");
+      }
+    };
+
+    window.renderLiveView = () => {
+      const selMonth = parseInt(document.getElementById("filter-month").value, 10);
+      const selYear = parseInt(document.getElementById("filter-year-live").value, 10);
+      const selPerson = document.getElementById("filter-person").value;
+
+      const filtered = allExpenses.filter(e => {
+        if (!e.date) return false;
+        const parts = e.date.split("-").map(Number);
+        const matchDate = (parts[0] === selYear && (parts[1] - 1) === selMonth);
+        const matchPerson = (selPerson === "ALL" || e.who === selPerson);
+        return matchDate && matchPerson;
+      });
+
+      const total = filtered.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      document.getElementById("live-total").textContent = formatEuro(total);
+
+      const byCat = {};
+      filtered.forEach(e => {
+        byCat[e.category] = (byCat[e.category] || 0) + Number(e.amount);
+      });
+
+      const labels = Object.keys(byCat);
+      const values = Object.values(byCat);
+      const canvas = document.getElementById("pieChart");
+      const noDataMsg = document.getElementById("no-data-chart");
+
+      if (labels.length === 0) {
+        canvas.classList.add("hidden");
+        noDataMsg.classList.remove("hidden");
+      } else {
+        canvas.classList.remove("hidden");
+        noDataMsg.classList.add("hidden");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(canvas, {
+          type: "doughnut",
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+backgroundColor: CHART_COLORS.slice(0, labels.length),
+borderWidth: 2,
+borderColor: "#ffffff"
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+cutout: "58%",
+plugins: {
+legend: { position: "right", labels: { boxWidth: 12, font: { size: 12, weight: "600" } } }
+}
+}
+});
+}
+const listEl = document.getElementById("expense-list");
+listEl.innerHTML = "";
+if (filtered.length === 0) {
+listEl.appendChild(el("p", "text-sm text-slate-400 py-4 text-center", "Nessuna spesa registrata."));
+} else {
+filtered.forEach(e => {
+const row = el("div", "py-3 flex justify-between items-center");
+const left = el("div", "pr-2");
+const top = el("div", "flex items-center gap-2");
+top.appendChild(el("span", "font-semibold text-sm text-slate-900", e.category));
+top.appendChild(el("span", "text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium", e.who));
+left.appendChild(top);
+const subText = formatDateIt(e.date) + (e.note ? " • " + e.note : "");
+left.appendChild(el("p", "text-xs text-slate-400 mt-0.5", subText));
+const right = el("div", "flex items-center gap-3");
+right.appendChild(el("span", "font-bold text-slate-900 text-sm", formatEuro(e.amount)));
+const delBtn = el("button", "text-slate-300 hover:text-rose-500 p-1", "✕");
+delBtn.onclick = () => window.deleteExpense(e.id);
+right.appendChild(delBtn);
+row.appendChild(left);
+row.appendChild(right);
+listEl.appendChild(row);
+});
+}
+};
+window.renderHistoryView = () => {
+const selYear = parseInt(document.getElementById("history-year-select").value, 10) || new Date().getFullYear();
+const tbody = document.getElementById("monthly-table-body");
+const tfoot = document.getElementById("monthly-table-foot");
+tbody.innerHTML = "";
+tfoot.innerHTML = "";
+const yearTotals = { Franci: 0, Simo: 0, Robi: 0, Giando: 0, all: 0 };
+MONTHS_IT.forEach((mName, idx) => {
+const mExpenses = allExpenses.filter(e => {
+if (!e.date) return false;
+const parts = e.date.split("-").map(Number);
+return parts[0] === selYear && (parts[1] - 1) === idx;
+});
+const sums = { Franci: 0, Simo: 0, Robi: 0, Giando: 0 };
+mExpenses.forEach(e => {
+if (Object.prototype.hasOwnProperty.call(sums, e.who)) {
+sums[e.who] += Number(e.amount);
+}
+});
+const rowTot = sums.Franci + sums.Simo + sums.Robi + sums.Giando;
+USERS.forEach(u => { yearTotals[u] += sums[u]; });
+yearTotals.all += rowTot;
+const tr = el("tr");
+tr.appendChild(el("td", "font-medium text-slate-700", mName.slice(0, 3)));
+USERS.forEach(u => {
+tr.appendChild(el("td", "text-right text-slate-600", sums[u] ? sums[u].toFixed(0) : "-"));
+});
+tr.appendChild(el("td", "text-right font-semibold text-slate-900", rowTot ? formatEuro(rowTot) : "-"));
+tbody.appendChild(tr);
+});
+const footTr = el("tr");
+footTr.appendChild(el("td", "", "Totale"));
+USERS.forEach(u => {
+footTr.appendChild(el("td", "text-right", yearTotals[u].toFixed(0)));
+});
+footTr.appendChild(el("td", "text-right text-indigo-700", formatEuro(yearTotals.all)));
+tfoot.appendChild(footTr);
+const byYear = {};
+allExpenses.forEach(e => {
+if (!e.date) return;
+const y = e.date.split("-")[0];
+if (!byYear[y]) byYear[y] = { total: 0, count: 0 };
+byYear[y].total += Number(e.amount);
+byYear[y].count += 1;
+});
+const yearsSorted = Object.keys(byYear).sort((a, b) => b - a);
+const yBody = document.getElementById("yearly-table-body");
+yBody.innerHTML = "";
+if (yearsSorted.length === 0) {
+const emptyTr = el("tr");
+const emptyTd = el("td", "text-center text-slate-400 py-4", "Nessun dato storico");
+emptyTd.colSpan = 4;
+emptyTr.appendChild(emptyTd);
+yBody.appendChild(emptyTr);
+} else {
+yearsSorted.forEach(y => {
+const avg = byYear[y].total / 12;
+const tr = el("tr");
+tr.appendChild(el("td", "font-bold text-slate-900", y));
+tr.appendChild(el("td", "text-right text-slate-600", String(byYear[y].count)));
+tr.appendChild(el("td", "text-right text-slate-600", formatEuro(avg)));
+tr.appendChild(el("td", "text-right font-bold text-slate-900", formatEuro(byYear[y].total)));
+yBody.appendChild(tr);
+});
+}
+};
+window.exportCSV = () => {
+if (allExpenses.length === 0) return alert("Nessun dato da esportare.");
+const header = "Data,Chi,Categoria,Importo,Nota\n";
+const rows = allExpenses.map(e =>
+e.date + "," + e.who + ","" + e.category + ""," + Number(e.amount).toFixed(2) + ","" + (e.note || "").replace(/"/g, '""') + """
+).join("\n");
+const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = "spese_famiglia_" + new Date().toISOString().slice(0, 10) + ".csv";
+a.click();
+};
+window.switchTab = (tab) => {
+["add", "live", "history"].forEach(t => {
+document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+const nav = document.getElementById("nav-" + t);
+if (t === tab) {
+nav.classList.add("text-indigo-600", "font-semibold");
+nav.classList.remove("text-slate-400", "font-medium");
+} else {
+nav.classList.remove("text-indigo-600", "font-semibold");
+nav.classList.add("text-slate-400", "font-medium");
+}
+});
+if (tab === "live") renderLiveView();
+if (tab === "history") renderHistoryView();
+};
+function formatEuro(num) {
+return "€ " + Number(num || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function formatDateIt(iso) {
+if (!iso) return "";
+const parts = iso.split("-");
+return parts[2] + "/" + parts[1] + "/" + parts[0];
+}
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+initAppSession();
+
