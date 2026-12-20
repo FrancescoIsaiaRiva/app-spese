@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <script src="https://tailwindcss.com"></script>
-  <script src="cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .booktabs { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -115,7 +115,8 @@
       </button>
       <p id="save-feedback" class="text-center text-sm font-medium text-emerald-600 hidden">Spesa salvata!</p>
     </section>
-        <!-- TAB 2: MESE LIVE & GRAFICO -->
+
+    <!-- TAB 2: MESE LIVE & GRAFICO -->
     <section id="tab-live" class="hidden space-y-5">
       <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 flex gap-2">
         <select id="filter-month" onchange="renderLiveView()" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold"></select>
@@ -219,14 +220,14 @@
       <span>Storico</span>
     </button>
   </nav>
-    <script type="module">
-     import { initializeApp } from "https://gstatic.com";
-    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc } from "https://gstatic.com";
 
-      const firebaseConfig = {
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
       apiKey: "AIzaSyC4VL8I-mcKztHyKX-SqLY8fpq660JO69s",
-      authDomain: "https://firebaseapp.com",
-
+      authDomain: "spese-famiglia-32ce8.firebaseapp.com",
       projectId: "spese-famiglia-32ce8",
       storageBucket: "spese-famiglia-32ce8.firebasestorage.app",
       messagingSenderId: "62868924504",
@@ -247,6 +248,8 @@
     let selectedCategory = DEFAULT_CATEGORIES[0];
     let selectedLoginName = "";
     let chartInstance = null;
+    let unsubscribeCategories = null;
+    let unsubscribeExpenses = null;
 
     function el(tag, cls, text) {
       const node = document.createElement(tag);
@@ -295,6 +298,7 @@
       document.getElementById("inp-who").value = savedUser;
       setTodayDate();
       setupDateSelectors();
+      renderCategories();
       startRealtimeSync();
     }
 
@@ -303,7 +307,7 @@
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
-      document.getElementById("inp-date").value = yyyy + "-" + mm + "-" + dd;
+      document.getElementById("inp-date").value = `${yyyy}-${mm}-${dd}`;
     }
 
     function setupDateSelectors() {
@@ -345,20 +349,27 @@
     }
 
     function startRealtimeSync() {
-      onSnapshot(collection(db, "categories"), (snap) => {
+      if (unsubscribeCategories) unsubscribeCategories();
+      if (unsubscribeExpenses) unsubscribeExpenses();
+
+      unsubscribeCategories = onSnapshot(collection(db, "categories"), (snap) => {
         const customCats = [];
         snap.forEach(d => { if (d.data().name) customCats.push(d.data().name); });
         categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...customCats]));
         renderCategories();
+      }, (err) => {
+        console.error("Errore sync categorie:", err);
       });
 
-      onSnapshot(collection(db, "expenses"), (snap) => {
+      unsubscribeExpenses = onSnapshot(collection(db, "expenses"), (snap) => {
         allExpenses = [];
         snap.forEach(d => allExpenses.push({ id: d.id, ...d.data() }));
         allExpenses.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
         updateYearSelectors();
         renderLiveView();
         renderHistoryView();
+      }, (err) => {
+        console.error("Errore sync spese:", err);
       });
     }
 
@@ -392,10 +403,15 @@
       if (!categories.includes(clean)) {
         categories.push(clean);
         renderCategories();
-        await setDoc(doc(db, "categories", clean.toLowerCase()), {
-          name: clean,
-          pin: localStorage.getItem("sf_pin")
-        });
+        try {
+          await setDoc(doc(db, "categories", clean.toLowerCase()), {
+            name: clean,
+            pin: localStorage.getItem("sf_pin")
+          });
+        } catch (err) {
+          alert("Errore nel salvataggio della categoria su Firebase.");
+          console.error(err);
+        }
       }
     };
 
@@ -445,6 +461,7 @@
         await deleteDoc(doc(db, "expenses", id));
       } catch (err) {
         alert("Errore durante l'eliminazione.");
+        console.error(err);
       }
     };
 
@@ -477,6 +494,10 @@
       if (labels.length === 0) {
         canvas.classList.add("hidden");
         noDataMsg.classList.remove("hidden");
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
       } else {
         canvas.classList.remove("hidden");
         noDataMsg.classList.add("hidden");
@@ -487,154 +508,173 @@
             labels,
             datasets: [{
               data: values,
-backgroundColor: CHART_COLORS.slice(0, labels.length),
-borderWidth: 2,
-borderColor: "#ffffff"
-}]
-},
-options: {
-responsive: true,
-maintainAspectRatio: false,
-cutout: "58%",
-plugins: {
-legend: { position: "right", labels: { boxWidth: 12, font: { size: 12, weight: "600" } } }
-}
-}
-});
-}
-const listEl = document.getElementById("expense-list");
-listEl.innerHTML = "";
-if (filtered.length === 0) {
-listEl.appendChild(el("p", "text-sm text-slate-400 py-4 text-center", "Nessuna spesa registrata."));
-} else {
-filtered.forEach(e => {
-const row = el("div", "py-3 flex justify-between items-center");
-const left = el("div", "pr-2");
-const top = el("div", "flex items-center gap-2");
-top.appendChild(el("span", "font-semibold text-sm text-slate-900", e.category));
-top.appendChild(el("span", "text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium", e.who));
-left.appendChild(top);
-const subText = formatDateIt(e.date) + (e.note ? " • " + e.note : "");
-left.appendChild(el("p", "text-xs text-slate-400 mt-0.5", subText));
-const right = el("div", "flex items-center gap-3");
-right.appendChild(el("span", "font-bold text-slate-900 text-sm", formatEuro(e.amount)));
-const delBtn = el("button", "text-slate-300 hover:text-rose-500 p-1", "✕");
-delBtn.onclick = () => window.deleteExpense(e.id);
-right.appendChild(delBtn);
-row.appendChild(left);
-row.appendChild(right);
-listEl.appendChild(row);
-});
-}
-};
-window.renderHistoryView = () => {
-const selYear = parseInt(document.getElementById("history-year-select").value, 10) || new Date().getFullYear();
-const tbody = document.getElementById("monthly-table-body");
-const tfoot = document.getElementById("monthly-table-foot");
-tbody.innerHTML = "";
-tfoot.innerHTML = "";
-const yearTotals = { Franci: 0, Simo: 0, Robi: 0, Giando: 0, all: 0 };
-MONTHS_IT.forEach((mName, idx) => {
-const mExpenses = allExpenses.filter(e => {
-if (!e.date) return false;
-const parts = e.date.split("-").map(Number);
-return parts[0] === selYear && (parts[1] - 1) === idx;
-});
-const sums = { Franci: 0, Simo: 0, Robi: 0, Giando: 0 };
-mExpenses.forEach(e => {
-if (Object.prototype.hasOwnProperty.call(sums, e.who)) {
-sums[e.who] += Number(e.amount);
-}
-});
-const rowTot = sums.Franci + sums.Simo + sums.Robi + sums.Giando;
-USERS.forEach(u => { yearTotals[u] += sums[u]; });
-yearTotals.all += rowTot;
-const tr = el("tr");
-tr.appendChild(el("td", "font-medium text-slate-700", mName.slice(0, 3)));
-USERS.forEach(u => {
-tr.appendChild(el("td", "text-right text-slate-600", sums[u] ? sums[u].toFixed(0) : "-"));
-});
-tr.appendChild(el("td", "text-right font-semibold text-slate-900", rowTot ? formatEuro(rowTot) : "-"));
-tbody.appendChild(tr);
-});
-const footTr = el("tr");
-footTr.appendChild(el("td", "", "Totale"));
-USERS.forEach(u => {
-footTr.appendChild(el("td", "text-right", yearTotals[u].toFixed(0)));
-});
-footTr.appendChild(el("td", "text-right text-indigo-700", formatEuro(yearTotals.all)));
-tfoot.appendChild(footTr);
-const byYear = {};
-allExpenses.forEach(e => {
-if (!e.date) return;
-const y = e.date.split("-")[0];
-if (!byYear[y]) byYear[y] = { total: 0, count: 0 };
-byYear[y].total += Number(e.amount);
-byYear[y].count += 1;
-});
-const yearsSorted = Object.keys(byYear).sort((a, b) => b - a);
-const yBody = document.getElementById("yearly-table-body");
-yBody.innerHTML = "";
-if (yearsSorted.length === 0) {
-const emptyTr = el("tr");
-const emptyTd = el("td", "text-center text-slate-400 py-4", "Nessun dato storico");
-emptyTd.colSpan = 4;
-emptyTr.appendChild(emptyTd);
-yBody.appendChild(emptyTr);
-} else {
-yearsSorted.forEach(y => {
-const avg = byYear[y].total / 12;
-const tr = el("tr");
-tr.appendChild(el("td", "font-bold text-slate-900", y));
-tr.appendChild(el("td", "text-right text-slate-600", String(byYear[y].count)));
-tr.appendChild(el("td", "text-right text-slate-600", formatEuro(avg)));
-tr.appendChild(el("td", "text-right font-bold text-slate-900", formatEuro(byYear[y].total)));
-yBody.appendChild(tr);
-});
-}
-};
-window.exportCSV = () => {
-if (allExpenses.length === 0) return alert("Nessun dato da esportare.");
-const header = "Data,Chi,Categoria,Importo,Nota\n";
-const rows = allExpenses.map(e =>
-e.date + "," + e.who + ","" + e.category + ""," + Number(e.amount).toFixed(2) + ","" + (e.note || "").replace(/"/g, '""') + """
-).join("\n");
-const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
-const url = URL.createObjectURL(blob);
-const a = document.createElement("a");
-a.href = url;
-a.download = "spese_famiglia_" + new Date().toISOString().slice(0, 10) + ".csv";
-a.click();
-};
-window.switchTab = (tab) => {
-["add", "live", "history"].forEach(t => {
-document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
-const nav = document.getElementById("nav-" + t);
-if (t === tab) {
-nav.classList.add("text-indigo-600", "font-semibold");
-nav.classList.remove("text-slate-400", "font-medium");
-} else {
-nav.classList.remove("text-indigo-600", "font-semibold");
-nav.classList.add("text-slate-400", "font-medium");
-}
-});
-if (tab === "live") renderLiveView();
-if (tab === "history") renderHistoryView();
-};
-function formatEuro(num) {
-return "€ " + Number(num || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function formatDateIt(iso) {
-if (!iso) return "";
-const parts = iso.split("-");
-return parts[2] + "/" + parts[1] + "/" + parts[0];
-}
-if ("serviceWorker" in navigator) {
-navigator.serviceWorker.register("sw.js").catch(() => {});
-}
-initAppSession();
+              backgroundColor: CHART_COLORS.slice(0, labels.length),
+              borderWidth: 2,
+              borderColor: "#ffffff"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "58%",
+            plugins: {
+              legend: { position: "right", labels: { boxWidth: 12, font: { size: 12, weight: "600" } } }
+            }
+          }
+        });
+      }
+
+      const listEl = document.getElementById("expense-list");
+      listEl.innerHTML = "";
+      if (filtered.length === 0) {
+        listEl.appendChild(el("p", "text-sm text-slate-400 py-4 text-center", "Nessuna spesa registrata."));
+      } else {
+        filtered.forEach(e => {
+          const row = el("div", "py-3 flex justify-between items-center");
+          const left = el("div", "pr-2");
+          const top = el("div", "flex items-center gap-2");
+          top.appendChild(el("span", "font-semibold text-sm text-slate-900", e.category));
+          top.appendChild(el("span", "text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium", e.who));
+          left.appendChild(top);
+          const subText = formatDateIt(e.date) + (e.note ? " • " + e.note : "");
+          left.appendChild(el("p", "text-xs text-slate-400 mt-0.5", subText));
+          const right = el("div", "flex items-center gap-3");
+          right.appendChild(el("span", "font-bold text-slate-900 text-sm", formatEuro(e.amount)));
+          const delBtn = el("button", "text-slate-300 hover:text-rose-500 p-1", "✕");
+          delBtn.onclick = () => window.deleteExpense(e.id);
+          right.appendChild(delBtn);
+          row.appendChild(left);
+          row.appendChild(right);
+          listEl.appendChild(row);
+        });
+      }
+    };
+
+    window.renderHistoryView = () => {
+      const selYear = parseInt(document.getElementById("history-year-select").value, 10) || new Date().getFullYear();
+      const tbody = document.getElementById("monthly-table-body");
+      const tfoot = document.getElementById("monthly-table-foot");
+      tbody.innerHTML = "";
+      tfoot.innerHTML = "";
+      const yearTotals = { Franci: 0, Simo: 0, Robi: 0, Giando: 0, all: 0 };
+
+      MONTHS_IT.forEach((mName, idx) => {
+        const mExpenses = allExpenses.filter(e => {
+          if (!e.date) return false;
+          const parts = e.date.split("-").map(Number);
+          return parts[0] === selYear && (parts[1] - 1) === idx;
+        });
+        const sums = { Franci: 0, Simo: 0, Robi: 0, Giando: 0 };
+        mExpenses.forEach(e => {
+          if (Object.prototype.hasOwnProperty.call(sums, e.who)) {
+            sums[e.who] += Number(e.amount);
+          }
+        });
+        const rowTot = sums.Franci + sums.Simo + sums.Robi + sums.Giando;
+        USERS.forEach(u => { yearTotals[u] += sums[u]; });
+        yearTotals.all += rowTot;
+
+        const tr = el("tr");
+        tr.appendChild(el("td", "font-medium text-slate-700", mName.slice(0, 3)));
+        USERS.forEach(u => {
+          tr.appendChild(el("td", "text-right text-slate-600", sums[u] ? sums[u].toFixed(0) : "-"));
+        });
+        tr.appendChild(el("td", "text-right font-semibold text-slate-900", rowTot ? formatEuro(rowTot) : "-"));
+        tbody.appendChild(tr);
+      });
+
+      const footTr = el("tr");
+      footTr.appendChild(el("td", "", "Totale"));
+      USERS.forEach(u => {
+        footTr.appendChild(el("td", "text-right", yearTotals[u].toFixed(0)));
+      });
+      footTr.appendChild(el("td", "text-right text-indigo-700", formatEuro(yearTotals.all)));
+      tfoot.appendChild(footTr);
+
+      const byYear = {};
+      allExpenses.forEach(e => {
+        if (!e.date) return;
+        const y = e.date.split("-")[0];
+        if (!byYear[y]) byYear[y] = { total: 0, count: 0 };
+        byYear[y].total += Number(e.amount);
+        byYear[y].count += 1;
+      });
+
+      const yearsSorted = Object.keys(byYear).sort((a, b) => b - a);
+      const yBody = document.getElementById("yearly-table-body");
+      yBody.innerHTML = "";
+      if (yearsSorted.length === 0) {
+        const emptyTr = el("tr");
+        const emptyTd = el("td", "text-center text-slate-400 py-4", "Nessun dato storico");
+        emptyTd.colSpan = 4;
+        emptyTr.appendChild(emptyTd);
+        yBody.appendChild(emptyTr);
+      } else {
+        yearsSorted.forEach(y => {
+          const avg = byYear[y].total / 12;
+          const tr = el("tr");
+          tr.appendChild(el("td", "font-bold text-slate-900", y));
+          tr.appendChild(el("td", "text-right text-slate-600", String(byYear[y].count)));
+          tr.appendChild(el("td", "text-right text-slate-600", formatEuro(avg)));
+          tr.appendChild(el("td", "text-right font-bold text-slate-900", formatEuro(byYear[y].total)));
+          yBody.appendChild(tr);
+        });
+      }
+    };
+
+    window.exportCSV = () => {
+      if (allExpenses.length === 0) return alert("Nessun dato da esportare.");
+      const header = "Data,Chi,Categoria,Importo,Nota\n";
+      const rows = allExpenses.map(e => {
+        const date = String(e.date || "");
+        const who = String(e.who || "").replace(/"/g, '""');
+        const category = String(e.category || "").replace(/"/g, '""');
+        const amount = (Number(e.amount) || 0).toFixed(2);
+        const note = String(e.note || "").replace(/"/g, '""');
+        return `${date},"${who}","${category}",${amount},"${note}"`;
+      }).join("\n");
+
+      const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `spese_famiglia_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.switchTab = (tab) => {
+      ["add", "live", "history"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        const nav = document.getElementById("nav-" + t);
+        if (t === tab) {
+          nav.classList.add("text-indigo-600", "font-semibold");
+          nav.classList.remove("text-slate-400", "font-medium");
+        } else {
+          nav.classList.remove("text-indigo-600", "font-semibold");
+          nav.classList.add("text-slate-400", "font-medium");
+        }
+      });
+      if (tab === "live") renderLiveView();
+      if (tab === "history") renderHistoryView();
+    };
+
+    function formatEuro(num) {
+      return "€ " + Number(num || 0).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDateIt(iso) {
+      if (!iso) return "";
+      const parts = iso.split("-");
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    initAppSession();
   </script>
 </body>
 </html>
-
-
